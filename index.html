@@ -868,6 +868,33 @@ function checkSaleCategoryIds(ctx, s, hdr, rows) {
   });
 }
 
+// A 3PO row must point to a record that exists. Item 3PO.itemId must be an ID in the Item sheet,
+// and Modifier Option 3PO.modifierOptionId must be an ID in the Modifier Option sheet.
+const THREE_PO_REFS = {
+  'Item 3PO': { col: 'itemId', set: 'Item', sheet: 'Item' },
+  'Modifier Option 3PO': { col: 'modifierOptionId', set: 'ModifierOption', sheet: 'Modifier Option' },
+};
+function checkThreePOReference(ctx, s, hdr, rows) {
+  const cfg = THREE_PO_REFS[s];
+  if (!cfg) return;
+  const c = hdr.indexOf(cfg.col);
+  if (c === -1) return;
+  const set = ctx.ids[cfg.set];
+  rows.forEach((row, i) => {
+    if (row.every(isBlank) || isBlank(row[c])) return; // a blank is reported by the required-column check
+    const v = str(row[c]);
+    if (!NUMERIC_RE.test(v)) return; // a non-numeric value is reported by the number rule
+    if (set.has(v)) return;
+    addErr(ctx, s, cfg.col, i + 2, `${cfg.col} ${v} was not found in the ${cfg.sheet} sheet. Add that record or use an existing ID`, row[c], undefined, {
+      why: `This ${s} row sets third-party prices for ${cfg.sheet.toLowerCase()} ID ${v}, but no ${cfg.sheet.toLowerCase()} with that ID exists in the ${cfg.sheet} sheet. The prices would point to nothing.`,
+      fix: `Add ${cfg.sheet.toLowerCase()} ID ${v} to the ${cfg.sheet} sheet, change ${cfg.col} to an ID that exists there, or delete this row.`,
+      fixLabel: 'Delete row',
+      fixLabelAll: 'Delete all {n} rows',
+      changes: [{ type: 'deleteRow', sheet: s, row: i + 2 }],
+    });
+  });
+}
+
 function checkNoNestedLinks(ctx, s, hdr, rows) {
   const c = hdr.indexOf('modifierId');
   if (c === -1) return;
@@ -1542,6 +1569,7 @@ function validateSheet(ctx, s, data) {
   if (s === 'Modifier') checkModifierSheet(ctx, s, data);
   if (s === 'Category') checkCategorySortOrder(ctx, s, hdr, rows);
   if (s === 'Item') checkSaleCategoryIds(ctx, s, hdr, rows);
+  if (THREE_PO_REFS[s]) checkThreePOReference(ctx, s, hdr, rows);
 }
 
 /**
@@ -2186,14 +2214,72 @@ function onGridKey(e) {
   }
 }
 
-function exportWorkbook() {
+// Small in-page "Save as" box. Resolves with the typed name, or null if cancelled.
+function askFileName(def) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center';
+    wrap.innerHTML =
+      '<div role="dialog" aria-label="Save as" style="background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(420px,90vw);box-shadow:0 8px 24px rgba(0,0,0,.3)">' +
+      '<div style="font-weight:600;margin-bottom:8px">Save as</div>' +
+      '<input type="text" style="width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit">' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-no>Cancel</button><button type="button" class="btn primary" data-yes>Download</button></div></div>';
+    document.body.appendChild(wrap);
+    const input = wrap.querySelector('input');
+    input.value = def;
+    input.focus();
+    input.setSelectionRange(0, def.replace(/\.xlsx$/i, '').length);
+    const done = (v) => { wrap.remove(); resolve(v); };
+    wrap.addEventListener('click', (e) => {
+      if (e.target.closest('[data-yes]')) done(input.value);
+      else if (e.target.closest('[data-no]') || e.target === wrap) done(null);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); done(input.value); }
+      else if (e.key === 'Escape') done(null);
+    });
+  });
+}
+
+// Lets the user choose the file name. Browsers with a save dialog show it; others get an in-page name box.
+async function exportWorkbook() {
   finishEdit(true);
   const wb = XLSX.utils.book_new();
   state.order.forEach((name) => {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(state.sheets[name]), name.slice(0, 31));
   });
   const base = state.fileName.replace(/\.[^.]+$/, '') || 'workbook';
-  XLSX.writeFile(wb, `${base}-corrected.xlsx`);
+  const suggested = `${base}-corrected.xlsx`;
+  const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: suggested,
+        types: [{ description: 'Excel workbook', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }],
+      });
+      const w = await handle.createWritable();
+      await w.write(blob);
+      await w.close();
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return; // the user closed the dialog
+      // Any other failure (for example a blocked dialog) falls through to the prompt below.
+    }
+  }
+  const typed = await askFileName(suggested); // in-page box, because window.prompt is blocked in some embedded views
+  if (typed === null) return; // cancelled
+  let name = typed.trim().replace(/[\\/:*?"<>|]+/g, '-');
+  if (!name) name = suggested;
+  if (!/\.xlsx$/i.test(name)) name += '.xlsx';
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // Tooltips: hover a bad cell for its problems, hover a row number for all problems in that row.
@@ -2241,8 +2327,10 @@ function fixButtons(idx) {
   const e = state.errors[idx];
   if (!e || !e.changes || !e.changes.length) return '';
   const n = (state.groups.get(groupKey(e)) || [e]).length;
-  if (n < 2) return `<button class="fixbtn" data-fix="${idx}">Apply fix</button>`;
-  return `<button class="fixbtn" data-fix="${idx}" data-all="1">Apply fix to all ${n}</button><button class="fixbtn one" data-fix="${idx}">Only this one</button>`;
+  const one = e.fixLabel || 'Apply fix';
+  const all = e.fixLabelAll ? e.fixLabelAll.replace('{n}', n) : `Apply fix to all ${n}`;
+  if (n < 2) return `<button class="fixbtn" data-fix="${idx}">${esc(one)}</button>`;
+  return `<button class="fixbtn" data-fix="${idx}" data-all="1">${esc(all)}</button><button class="fixbtn one" data-fix="${idx}">${e.fixLabel ? esc(one) + ' (only this one)' : 'Only this one'}</button>`;
 }
 
 // Applies the automatic correction for one error, or for every error with the same issue.
@@ -2251,12 +2339,23 @@ function applyFix(idx, all) {
   const e = state.errors[idx];
   if (!e || !e.changes || !e.changes.length) return;
   const list = all ? state.groups.get(groupKey(e)) || [e] : [e];
-  const changes = list.flatMap((x) => x.changes);
+  const all_ = list.flatMap((x) => x.changes);
+  // Row deletions go last, highest row first, so earlier row numbers stay correct.
+  const changes = [
+    ...all_.filter((ch) => ch.type !== 'deleteRow'),
+    ...all_.filter((ch) => ch.type === 'deleteRow').sort((a, b) => b.row - a.row),
+  ];
   finishEdit(true);
   const prevs = [];
   changes.forEach((ch) => {
     const data = state.sheets[ch.sheet];
     if (!data) return;
+    if (ch.type === 'deleteRow') {
+      if (ch.row < 2 || ch.row > data.length) return;
+      const values = data.splice(ch.row - 1, 1)[0];
+      prevs.push({ type: 'deleteRow', sheet: ch.sheet, r: ch.row, values });
+      return;
+    }
     if (ch.type === 'deleteColumn') {
       const c = data[0].indexOf(ch.column);
       if (c === -1) return;
