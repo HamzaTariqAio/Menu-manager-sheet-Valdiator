@@ -31,10 +31,19 @@ html,body{height:100%;margin:0}
 body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
 [hidden]{display:none!important}
 .top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.brand{font-weight:700;margin-right:auto}
+.brand{font-size:20px;font-weight:700;margin-right:auto}
+.global-search{position:relative;flex:1 1 250px;max-width:400px}
+.global-search input{width:100%;padding:6px 10px 6px 32px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit}
+.global-search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
+.search-results{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:20;max-height:320px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px #0003}
+.search-result{display:block;width:100%;padding:8px 10px;border:0;border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.search-result:hover,.search-result:focus-visible{background:var(--head)}
+.search-result small{display:block;color:var(--muted)}
+.search-empty{padding:10px;color:var(--muted)}
 .btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer;font:inherit;display:inline-block}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.success{background:#198754;border-color:#198754;color:#fff}
 .summary{color:var(--muted);font-size:13px}
 .empty{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--muted);border:2px dashed var(--line);margin:24px;border-radius:12px;padding:40px;text-align:center}
 main{flex:1;display:flex;flex-direction:column;min-height:0}
@@ -109,6 +118,8 @@ select{font:inherit;padding:4px;border-radius:6px;border:1px solid var(--line);b
 :root[data-theme="dark"] .tip-fix{color:#1a5fb4}
 .guide{margin:10px 10px 0;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12.5px;background:var(--head)}
 .guide summary{cursor:pointer;font-weight:600;font-size:13px}
+.guide-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:6px;font-weight:400;font-size:12.5px}
+.guide[open] .guide-preview{display:none}
 .guide p{margin:6px 0 0}
 .tip{position:fixed;z-index:20;max-width:340px;background:#1d2129;color:#fff;font-size:12px;line-height:1.4;padding:6px 8px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:auto}
 .tip div+div{margin-top:4px}
@@ -124,13 +135,18 @@ select{font:inherit;padding:4px;border-radius:6px;border:1px solid var(--line);b
 <body>
 <header class="top">
   <div class="brand">Menu Data Validator</div>
+  <div class="global-search">
+    <svg class="global-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg>
+    <input id="globalSearch" type="search" placeholder="Search for any column / value" aria-label="Search for any column or value" aria-controls="globalResults" aria-expanded="false" autocomplete="off" disabled />
+    <div id="globalResults" class="search-results" hidden></div>
+  </div>
   <span id="summary" class="summary"></span>
   <button id="prev" class="btn" disabled>◀ Prev error</button>
   <button id="next" class="btn" disabled>Next error ▶</button>
   <label class="btn primary" for="file">Open workbook</label>
   <input id="file" type="file" accept=".xlsx,.xlsm,.xls,.csv" hidden />
   <button id="undo" class="btn" disabled>Undo fix</button>
-  <button id="export" class="btn" disabled>Export corrected .xlsx</button>
+  <button id="export" class="btn success" disabled>Export corrected .xlsx</button>
 </header>
 
 <section id="empty" class="empty">
@@ -161,8 +177,8 @@ select{font:inherit;padding:4px;border-radius:6px;border:1px solid var(--line);b
           <option value="sheet">Current sheet</option>
         </select>
       </div>
-      <details class="guide" open>
-        <summary>How modifiers work</summary>
+      <details class="guide">
+        <summary>How modifiers work <span class="guide-preview">Parent (isNested FALSE, addNested TRUE) is a group the guest chooses from. It holds no options itself; its nested children are the choices. Its price is 0 and its price type is NoCharge. Optional parents have a minimum of 0. Required parents have a minimum from 1 up to the maximum.</span></summary>
         <p><b>Parent</b> (isNested FALSE, addNested TRUE) is a group the guest chooses from. It holds no options itself; its nested children are the choices. Its price is 0 and its price type is NoCharge. Optional parents (Optional or Push Optional) have a minimum of 0. Required parents have a minimum from 1 up to the maximum. The maximum can go up to the number of attached children, with or without No max.</p>
         <p><b>Nested child</b> (isNested TRUE) is one choice inside a parent. parentModifierId may be left empty (an orphan); if set, it must point to a parent. A nested modifier takes visibility from its parent and cannot set pizza or whole-item pricing.</p>
         <p><b>Standard</b> (isNested FALSE, addNested FALSE) is a modifier shown on its own, with options linked in Modifier ModifierOptions.</p>
@@ -242,7 +258,7 @@ const SCHEMA = {
   'Sales Category': { id: 'number', name: 'string', isDefault: 'boolean' },
   'Item Modifiers': { itemId: 'number', modifierId: 'number', sortOrder: 'nonNegativeNumber' },
   'Item Modifier Group': { itemId: 'number', modifierGroupId: 'number', sortOrder: 'nonNegativeNumber' },
-  'Modifier Group': { id: 'number', groupName: 'string', posDisplayName: '60Characters', visibility: 'visibility', modifierIds: 'multipleIds' },
+  'Modifier Group': { id: 'number', groupName: 'string', posDisplayName: '60Characters', modifierIds: 'multipleIds' },
   'Modifier': {
     id: 'number', modifierName: 'multiName', posDisplayName: '60Characters', isNested: 'boolean', addNested: 'boolean',
     modifierOptionPriceType: ['Individual', 'Group', 'NoCharge'], isOptional: 'boolean',
@@ -273,6 +289,8 @@ const SCHEMA = {
 
 // Sheets whose absence is not an error.
 const OPTIONAL_SHEETS = ['Sales Category'];
+// Reference sheets used by cross-sheet checks without their own column schema.
+const REFERENCE_SHEETS = ['Setting'];
 // A column is optional when a blank cell there is never an error. Optional columns are
 // those whose rule is choice*/optional*/nonNegativeChoice*, image URLs, parent IDs,
 // and multi-ID lists (except modifierIds, which must contain at least one modifier).
@@ -291,8 +309,11 @@ const THIRD_PARTY_PRICE_COLUMNS = ['doordashprice', 'grubhubprice', 'ubereatspri
 const THIRD_PARTY_PRICE_SHEETS = ['Item', 'Modifier Option'];
 const isThirdPartyPriceColumn = (s, h) =>
   THIRD_PARTY_PRICE_SHEETS.includes(s) && THIRD_PARTY_PRICE_COLUMNS.includes(String(h).toLowerCase().replace(/[\s_-]/g, ''));
+const isObsoleteColumn = (s, h) =>
+  (s === 'Modifier Group' && h === 'visibility') ||
+  (s === 'Modifier' && ['onprem', 'offprem'].includes(String(h).toLowerCase()));
 // Sheets where a blank visibility cell is allowed.
-const VISIBILITY_SHEETS = ['Menu', 'Category', 'Item', 'Modifier', 'Modifier Group'];
+const VISIBILITY_SHEETS = ['Menu', 'Category', 'Item', 'Modifier'];
 
 // Which sheet's ID set a multi-ID column must reference.
 const MULTI_ID_REF = {
@@ -322,6 +343,10 @@ const INTEGER_RE = /^\d+$/;
 const HEX_RE = /^#[0-9A-Fa-f]{6}$/;
 const isBlank = (v) => v === undefined || v === null || String(v).trim() === '';
 const str = (v) => (v === undefined || v === null ? '' : String(v).trim());
+// Keep words separated when a cell contains line breaks or tabs; discard other control characters.
+const cleanCellText = (v) => typeof v === 'string'
+  ? v.replace(/[^\S\r\n\t\u2028\u2029]*[\r\n\t\u2028\u2029]+[\s]*/g, ' ').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, '')
+  : v;
 const toBool = (v) => (typeof v === 'boolean' ? v : typeof v === 'string' ? v.trim().toLowerCase() === 'true' : false);
 const fieldLabel = (f) => f.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase());
 const normName = (v) => String(v ?? '').trim().replace(/\s+/g, ' ');
@@ -708,7 +733,7 @@ function checkEmpty(ctx, s, hdr, row, i) {
     }
   }
   const empties = hdr.filter(
-    (h, c) => h && !isOptionalColumn(s, h) && !isThirdPartyPriceColumn(s, h) && !isConditionalLimit(s, h) && isBlank(row[c])
+    (h, c) => h && !isOptionalColumn(s, h) && !isThirdPartyPriceColumn(s, h) && !isObsoleteColumn(s, h) && !isConditionalLimit(s, h) && isBlank(row[c])
   );
   empties.forEach((h) =>
     addErr(ctx, s, h, i + 2, 'Non-empty text', 'Empty cell', undefined, SCHEMA[s][h] === 'colorCode' ? colorFix(s, h, i, '') : undefined)
@@ -1550,6 +1575,14 @@ function validateSheet(ctx, s, data) {
   }
 
   hdr.forEach((h) => {
+    if (isObsoleteColumn(s, h)) {
+      addErr(ctx, s, h, 0, 'Unexpected column', `${h} is not used on ${s}`, undefined, {
+        why: `${s} no longer uses the ${h} column.`,
+        fix: `Delete the ${h} column from ${s}.`,
+        changes: [{ type: 'deleteColumn', sheet: s, column: h }],
+      });
+      return;
+    }
     if (!isThirdPartyPriceColumn(s, h)) return;
     addErr(ctx, s, h, 0, 'Unexpected column', `${h} is not used on ${s}`, undefined, {
       why: `${h} holds a third-party delivery price. These prices belong on the 3PO sheets (Item 3PO or Modifier Option 3PO), not on ${s}, so this column is never used here.`,
@@ -1588,7 +1621,12 @@ function validateWorkbook(sheets) {
   });
 
   Object.keys(sheets).forEach((s) => {
-    if (SCHEMA[s]) validateSheet(ctx, s, sheets[s]);
+    if (Object.prototype.hasOwnProperty.call(SCHEMA, s)) validateSheet(ctx, s, sheets[s]);
+    else if (!REFERENCE_SHEETS.includes(s)) addErr(ctx, s, 'N/A', 0, 'Unexpected sheet', 'Sheet is not supported', undefined, {
+      why: 'This sheet is not part of the expected workbook format.',
+      fix: `Delete the ${s} sheet.`,
+      changes: [{ type: 'deleteSheet', sheet: s }],
+    });
   });
 
   checkSettingUsage(ctx, sheets);
@@ -1607,7 +1645,7 @@ function normalizeSheet(ws) {
   const hdr = Array.from({ length: width }, (_, c) => (hdrRaw[c] == null ? '' : String(hdrRaw[c]).trim()));
   const body = aoa
     .slice(1)
-    .map((r) => Array.from({ length: width }, (_, c) => (r[c] === null ? undefined : r[c])));
+    .map((r) => Array.from({ length: width }, (_, c) => (r[c] === null ? undefined : cleanCellText(r[c]))));
   return [hdr, ...body];
 }
 
@@ -1624,7 +1662,7 @@ function cloneSheets(sheets) {
 const $ = (id) => document.getElementById(id);
 const els = {
   file: $('file'), empty: $('empty'), main: $('main'), tabs: $('tabs'), grid: $('grid'), banner: $('banner'),
-  list: $('list'), scope: $('scope'), summary: $('summary'), prev: $('prev'), next: $('next'), exportBtn: $('export'), undo: $('undo'), typeFilter: $('typeFilter'), search: $('search'), searchCount: $('searchCount'),
+  list: $('list'), scope: $('scope'), summary: $('summary'), prev: $('prev'), next: $('next'), exportBtn: $('export'), undo: $('undo'), typeFilter: $('typeFilter'), search: $('search'), searchCount: $('searchCount'), globalSearch: $('globalSearch'), globalResults: $('globalResults'),
 };
 const state = {
   fileName: '', order: [], sheets: {}, active: '', errors: [],
@@ -1651,6 +1689,33 @@ const cellKey = (sheet, row, col) => `${sheet}\u0001${row}\u0001${col}`;
 const rowKey = (sheet, row) => `${sheet}\u0001${row}`;
 const sameVal = (a, b) => a === b || (isBlank(a) && isBlank(b));
 const grid = els.grid;
+let globalMatches = [];
+
+function closeGlobalSearch() {
+  els.globalResults.hidden = true;
+  els.globalSearch.setAttribute('aria-expanded', 'false');
+}
+
+function renderGlobalSearch() {
+  const q = els.globalSearch.value.trim().toLowerCase();
+  globalMatches = [];
+  if (!q) return closeGlobalSearch();
+  state.order.forEach((sheet) => {
+    const data = state.sheets[sheet];
+    if (!data) return;
+    data.forEach((row, r) => row.forEach((value, c) => {
+      if (disp(value).toLowerCase().includes(q)) globalMatches.push({ sheet, row: r + 1, col: c });
+    }));
+  });
+  els.globalResults.innerHTML = globalMatches.length ? globalMatches.map((match, i) => {
+    const data = state.sheets[match.sheet];
+    const column = disp(data[0][match.col]) || colLetter(match.col);
+    const value = disp(data[match.row - 1][match.col]);
+    return `<button type="button" class="search-result" data-match="${i}"><small>Sheet: ${esc(match.sheet)} · ${match.row === 1 ? 'Header' : `Row: ${match.row}`}</small><span>Column: ${esc(column)}</span>${match.row === 1 ? '' : `<small>Value: ${esc(value)}</small>`}</button>`;
+  }).join('') : '<div class="search-empty">No matching columns or values</div>';
+  els.globalResults.hidden = false;
+  els.globalSearch.setAttribute('aria-expanded', 'true');
+}
 // The name field each sheet is searched by. Sheets without one search all columns.
 const SEARCH_FIELD = {
   'Menu': 'menuName', 'Category': 'categoryName', 'Item': 'itemName', 'Modifier': 'modifierName',
@@ -1706,7 +1771,7 @@ function syncSearchBox() {
 
 // Converts typed text back into a cell value (boolean, number, or string).
 function coerce(text) {
-  const t = String(text).trim();
+  const t = cleanCellText(String(text)).trim();
   if (t === '') return undefined;
   const low = t.toLowerCase();
   if (low === 'true') return true;
@@ -1717,6 +1782,7 @@ function coerce(text) {
 
 const messageOf = (e) => {
   if (e.expectedType === 'Sheet missing') return `The sheet "${e.sheetName}" is missing from the file.`;
+  if (e.expectedType === 'Unexpected sheet') return `The sheet "${e.sheetName}" is not allowed in the file.`;
   if (e.rowNumber === 0 && e.expectedType === 'Unexpected column') return `The column "${e.columnName}" should not be on "${e.sheetName}".`;
   if (e.rowNumber === 0 && e.changes) return `The column "${e.columnName}" is missing from "${e.sheetName}".`;
   if (e.rowNumber === 0) return `The column "${e.columnName}" is missing from "${e.sheetName}". Add it to the source file; this tool cannot add columns.`;
@@ -1730,7 +1796,7 @@ const foundOf = (e) => {
 };
 
 function locationOf(e) {
-  if (e.expectedType === 'Sheet missing') return `Sheet: ${e.sheetName}`;
+  if (e.expectedType === 'Sheet missing' || e.expectedType === 'Unexpected sheet') return `Sheet: ${e.sheetName}`;
   if (e.rowNumber === 0) return `${e.sheetName} · column ${e.columnName}`;
   if (e.target && e.target.col >= 0) {
     const hdr = state.sheets[e.sheetName][0][e.target.col];
@@ -1758,6 +1824,9 @@ async function loadFile(file) {
     state.navPos = -1;
     state.undo = [];
     state.search = {};
+    els.globalSearch.value = '';
+    els.globalSearch.disabled = false;
+    closeGlobalSearch();
     els.undo.disabled = true;
     els.empty.hidden = true;
     els.main.hidden = false;
@@ -2338,6 +2407,10 @@ function fixButtons(idx) {
 function applyFix(idx, all) {
   const e = state.errors[idx];
   if (!e || !e.changes || !e.changes.length) return;
+  if (e.changes.length === 1 && e.changes[0].type === 'deleteSheet') {
+    deleteSheet(e.changes[0].sheet);
+    return;
+  }
   const list = all ? state.groups.get(groupKey(e)) || [e] : [e];
   const all_ = list.flatMap((x) => x.changes);
   // Row deletions go last, highest row first, so earlier row numbers stay correct.
@@ -2790,6 +2863,29 @@ els.next.addEventListener('click', () => navigate(1));
 els.exportBtn.addEventListener('click', exportWorkbook);
 els.undo.addEventListener('click', undoFix);
 
+els.globalSearch.addEventListener('input', renderGlobalSearch);
+els.globalSearch.addEventListener('focus', renderGlobalSearch);
+els.globalSearch.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeGlobalSearch();
+  else if (e.key === 'ArrowDown' && !els.globalResults.hidden) {
+    const first = els.globalResults.querySelector('button');
+    if (first) { e.preventDefault(); first.focus(); }
+  }
+});
+els.globalResults.addEventListener('click', (e) => {
+  const button = e.target.closest('button[data-match]');
+  if (!button) return;
+  const match = globalMatches[+button.dataset.match];
+  closeGlobalSearch();
+  if (match) goTo({ target: match });
+});
+els.globalResults.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { els.globalSearch.focus(); closeGlobalSearch(); }
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.global-search')) closeGlobalSearch();
+});
+
 els.search.addEventListener('input', () => {
   state.search[state.active] = els.search.value;
   renderGrid();
@@ -2800,6 +2896,33 @@ els.search.addEventListener('keydown', (e) => {
     renderGrid();
   }
 });
+
+// Web-dash can hand off a workbook after opening this page in a new tab.
+const WEB_DASH_ORIGINS = [
+  'https://dashboard-cdn.dev.aioapp.com',
+  'https://web-dashboard.dev.aioapp.com',
+  'https://dashboard-cdn.internal.dev.aioapp.com',
+  'https://uatv2-dashboard-cdn.dev.aioapp.com',
+  'https://main-dashboard-cdn.dev.aioapp.com',
+  'https://stagev2-dashboard-cdn.dev.aioapp.com',
+  'https://dashboard.aioapp.com',
+  'https://it-dashboard-cdn.dev.aioapp.com',
+];
+function isAllowedWebDashOrigin(origin) {
+  if (WEB_DASH_ORIGINS.includes(origin)) return true;
+  try {
+    const url = new URL(origin);
+    return url.origin === origin && url.hostname === 'localhost' && ['http:', 'https:'].includes(url.protocol);
+  } catch {
+    return false;
+  }
+}
+window.addEventListener('message', (e) => {
+  if (!isAllowedWebDashOrigin(e.origin) || !window.opener || e.source !== window.opener) return;
+  if (e.data?.type !== 'file' || !(e.data.file instanceof File)) return;
+  loadFile(e.data.file);
+});
+if (window.opener) window.opener.postMessage({ type: 'ready' }, '*');
 /* ===UI_END */
 </script>
 </body>
