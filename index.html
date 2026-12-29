@@ -2900,13 +2900,21 @@ els.search.addEventListener('keydown', (e) => {
 // Web-dash can hand off a workbook after opening this page in a new tab.
 const WEB_DASH_ORIGINS = [
   'https://dashboard-cdn.dev.aioapp.com',
+  'https://dashboard.dev.aioapp.com',
   'https://web-dashboard.dev.aioapp.com',
+  'https://web-dashboard-cdn.dev.aioapp.com',
   'https://dashboard-cdn.internal.dev.aioapp.com',
+  'https://dashboard.internal.dev.aioapp.com',
   'https://uatv2-dashboard-cdn.dev.aioapp.com',
+  'https://uatv2-dashboard.dev.aioapp.com',
   'https://main-dashboard-cdn.dev.aioapp.com',
+  'https://main-dashboard.dev.aioapp.com',
   'https://stagev2-dashboard-cdn.dev.aioapp.com',
+  'https://stagev2-dashboard.dev.aioapp.com',
   'https://dashboard.aioapp.com',
+  'https://dashboard-cdn.aioapp.com',
   'https://it-dashboard-cdn.dev.aioapp.com',
+  'https://it-dashboard.dev.aioapp.com',
 ];
 function isAllowedWebDashOrigin(origin) {
   if (WEB_DASH_ORIGINS.includes(origin)) return true;
