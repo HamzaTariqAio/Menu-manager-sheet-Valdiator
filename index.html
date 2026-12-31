@@ -221,7 +221,7 @@ const CONFIG = {
     'Food Sales', 'Beer Sales', 'Wine Sales', 'Liquor Sales', 'Non-Alcoholic Beverages Sales',
     'Non-Food Items', 'Cocktails', 'Mocktails', 'Catering Sales',
   ],
-  itemPriceMax: 9999,
+  itemPriceMax: 9999.99,
   menuColors: ['#FCA98F','#F7B897','#FED4A0','#FDD685','#FEF2AD','#E2EEAF','#D7EB9E','#C2F1CA','#9FE7FE','#85C6E9'],
   categoryColors: ['#FF7B42','#FFAD73','#FDD092','#FECA6F','#FDEB97','#DCEA9F','#C3E68D','#AEE9C1','#7BDCFD','#6FB9E7','#8897D6','#AA8EC6','#C293C0','#C8C5E2','#F59EBE','#F6ACAD','#F9C5C6','#FE9194','#FEA7A9','#FB8E81','#FCA59A','#F0B5AF','#8DC4BA','#ACE3D9','#AFD6CF','#75D1D9','#A9E2E8','#DDD17E','#E4DA98','#EEE4A1'],
 };
@@ -1514,6 +1514,7 @@ function validateRow(ctx, s, hdr, row, i) {
   if (s === 'Modifier ModifierOptions') checkMaxLimit(ctx, s, hdr, row, i);
   if (s === 'Item') {
     checkDirectToKdx(ctx, s, hdr, row, i);
+    checkPriceMax(ctx, s, hdr, row, i);
     const d = hdr.indexOf('itemDescription');
     if (d !== -1 && typeof row[d] === 'string') {
       const t = row[d].trim();
@@ -1535,7 +1536,6 @@ function validateRow(ctx, s, hdr, row, i) {
   });
   if (s === 'Item') {
     checkMinMax(ctx, s, hdr, row, i);
-    checkPriceMax(ctx, s, hdr, row, i);
     checkServeCold(ctx, s, hdr, row, i);
   }
   if (s === 'Modifier Group') checkGroupHasModifiers(ctx, s, hdr, row, i);
