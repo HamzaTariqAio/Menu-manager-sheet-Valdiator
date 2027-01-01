@@ -841,13 +841,9 @@ function checkThreePO(ctx, s, hdr, row, i) {
 function checkSalesCategoryRow(ctx, s, hdr, row, i) {
   const ni = hdr.indexOf('name');
   if (ni === -1) return;
-  const name = normName(row[ni]);
-  if (!name) {
-    addErr(ctx, s, 'name', i + 2, 'Sales category name is required', row[ni]);
-    return;
-  }
-  if (name.length > 255) {
-    addErr(ctx, s, 'name', i + 2, 'Sales category name cannot exceed 255 characters', name);
+  const name = String(row[ni] ?? '').trim();
+  if (name.length > 30) {
+    addErr(ctx, s, 'name', i + 2, 'Sales category name cannot exceed 30 characters', row[ni]);
   }
 }
 
@@ -1512,6 +1508,7 @@ function buildModifierInfo(sheets) {
 ------------------------------------------------------------------- */
 function validateRow(ctx, s, hdr, row, i) {
   if (s === 'Modifier ModifierOptions') checkMaxLimit(ctx, s, hdr, row, i);
+  if (s === 'Sales Category') checkSalesCategoryRow(ctx, s, hdr, row, i);
   if (s === 'Item') {
     checkDirectToKdx(ctx, s, hdr, row, i);
     checkPriceMax(ctx, s, hdr, row, i);
@@ -1540,7 +1537,6 @@ function validateRow(ctx, s, hdr, row, i) {
   }
   if (s === 'Modifier Group') checkGroupHasModifiers(ctx, s, hdr, row, i);
   if (s === 'Item 3PO' || s === 'Modifier Option 3PO') checkThreePO(ctx, s, hdr, row, i);
-  if (s === 'Sales Category') checkSalesCategoryRow(ctx, s, hdr, row, i);
 }
 
 function validateSheet(ctx, s, data) {
